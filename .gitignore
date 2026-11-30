@@ -1,0 +1,6 @@
+node_modules/
+lib/
+chat-demo/node_modules/
+chat-demo/dist/
+*.tgz
+.DS_Store

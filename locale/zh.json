@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "聊天模式",
+    "description": "在“新会话”旁添加聊天 / 代码切换。聊天模式显示官方 DeepSeek chat-demo 界面；代码模式即原版 Harness。"
+  }
+}

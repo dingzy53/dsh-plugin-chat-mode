@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Chat mode",
+    "description": "Adds a Chat / Code switch next to New session. Chat mode shows the official DeepSeek chat-demo UI; Code mode is the original Harness."
+  }
+}

@@ -1,0 +1,902 @@
+diff --git a/src/app/App.module.css b/src/app/App.module.css
+index c83c09d..dacd254 100644
+--- a/src/app/App.module.css
++++ b/src/app/App.module.css
+@@ -14,6 +14,19 @@
+   min-width: 0;
+ }
+ 
++/* DeepSeek Harness 内嵌时为 macOS 标题栏留白（dsh-plugin-chat-mode） */
++:global(html[data-dsh-embedded]) .main {
++  padding-top: var(--dsh-top-inset, 0px);
++}
++
++:global(html[data-dsh-translucent]) .frame {
++  background-color: transparent;
++}
++
++:global(html[data-dsh-translucent]) .main {
++  background-color: var(--dsw-alias-bg-base);
++}
++
+ .content {
+   position: relative;
+   flex: 1;
+diff --git a/src/app/global.css b/src/app/global.css
+index 01d47a4..ac13777 100644
+--- a/src/app/global.css
++++ b/src/app/global.css
+@@ -52,3 +52,9 @@ body.change-theme *::after {
+     overscroll-behavior-y: none;
+   }
+ }
++
++/* DeepSeek Harness macOS desktop（dsh-plugin-chat-mode）：页面透明，侧边栏透出窗口的半透明材质，与 Harness 一致 */
++html[data-dsh-translucent],
++html[data-dsh-translucent] body {
++  background-color: transparent !important;
++}
+diff --git a/src/app/theme.ts b/src/app/theme.ts
+index f0e312b..b1b5305 100644
+--- a/src/app/theme.ts
++++ b/src/app/theme.ts
+@@ -1,4 +1,5 @@
+ import { useSyncExternalStore } from 'react'
++import { useHostTheme } from '../services/hostMode.js'
+ import { useSettings, type ThemePreference } from '../services/settings.js'
+ 
+ export type Theme = 'light' | 'dark'
+@@ -12,14 +13,19 @@ const subscribeOsTheme = (listener: () => void) => {
+ 
+ const getOsTheme = (): Theme => (query.matches ? 'dark' : 'light')
+ 
+-const resolveTheme = (preference: ThemePreference, osTheme: Theme): Theme =>
+-  preference === 'system' ? osTheme : preference
++// 内嵌在 DeepSeek Harness 时跟随 Harness 的深浅色（dsh-plugin-chat-mode）
++const resolveTheme = (
++  preference: ThemePreference,
++  osTheme: Theme,
++  hostTheme: Theme | null = null
++): Theme => hostTheme ?? (preference === 'system' ? osTheme : preference)
+ 
+ /** 当前实际生效的深浅色：手动选择优先，「跟随系统」时取系统设置 */
+ export const useTheme = (): Theme => {
+   const preference = useSettings((state) => state.themePreference)
+   const osTheme = useSyncExternalStore(subscribeOsTheme, getOsTheme)
+-  return resolveTheme(preference, osTheme)
++  const hostTheme = useHostTheme((state) => state.theme)
++  return resolveTheme(preference, osTheme, hostTheme)
+ }
+ 
+ const syncPageBackground = () => {
+@@ -53,7 +59,11 @@ const applyTheme = (theme: Theme) => {
+ let appliedTheme: Theme | null = null
+ 
+ const syncTheme = () => {
+-  const theme = resolveTheme(useSettings.getState().themePreference, getOsTheme())
++  const theme = resolveTheme(
++    useSettings.getState().themePreference,
++    getOsTheme(),
++    useHostTheme.getState().theme
++  )
+   if (theme !== appliedTheme) {
+     appliedTheme = theme
+     applyTheme(theme)
+@@ -68,4 +78,5 @@ export const setupTheme = () => {
+   }
+   query.addEventListener('change', syncTheme)
+   useSettings.subscribe(syncTheme)
++  useHostTheme.subscribe(syncTheme)
+ }
+diff --git a/src/components/base/icons.tsx b/src/components/base/icons.tsx
+index f1726d4..7959d48 100644
+--- a/src/components/base/icons.tsx
++++ b/src/components/base/icons.tsx
+@@ -543,3 +543,19 @@ export const IconToastError16 = () => (
+     />
+   </svg>
+ )
++
++/** 无痕模式图标：帽子与眼镜（dsh-plugin-chat-mode 新增） */
++export const IconIncognitoOutline20 = () => (
++  <svg width={20} height={20} viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
++    <path
++      d="M2.5 9.25h15M5 9.25l1.3-4.6a1 1 0 0 1 1.25-.68L10 4.7l2.45-.73a1 1 0 0 1 1.25.68L15 9.25"
++      stroke="currentColor"
++      strokeWidth={1.4}
++      strokeLinecap="round"
++      strokeLinejoin="round"
++    />
++    <circle cx={6.5} cy={13.75} r={2.25} stroke="currentColor" strokeWidth={1.4} />
++    <circle cx={13.5} cy={13.75} r={2.25} stroke="currentColor" strokeWidth={1.4} />
++    <path d="M8.75 13.5c.75-.5 1.75-.5 2.5 0" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
++  </svg>
++)
+diff --git a/src/components/session/SessionView.module.css b/src/components/session/SessionView.module.css
+index dcdb5d8..fb9699b 100644
+--- a/src/components/session/SessionView.module.css
++++ b/src/components/session/SessionView.module.css
+@@ -29,6 +29,18 @@
+   margin-left: 113px;
+ }
+ 
++/* dsh-plugin-chat-mode：内嵌时收起栏多一个代码模式按钮；无痕会话标题带图标 */
++:global(html[data-dsh-embedded]) .withCollapsedSider {
++  margin-left: 149px;
++}
++
++.incognitoIcon {
++  display: inline-flex;
++  vertical-align: -5px;
++  margin-right: 6px;
++  color: var(--dsw-alias-label-secondary);
++}
++
+ .inputContainer {
+   position: sticky;
+   bottom: 0;
+diff --git a/src/components/session/SessionView.tsx b/src/components/session/SessionView.tsx
+index ab83ba8..65a5def 100644
+--- a/src/components/session/SessionView.tsx
++++ b/src/components/session/SessionView.tsx
+@@ -1,7 +1,9 @@
+ import clsx from 'clsx'
+ import { useIsMobile } from '../../app/viewport.js'
+ import { useTranslate } from '../../i18n/index.js'
++import { useChatStore } from '../../services/chat/store.js'
+ import type { Session } from '../../services/chat/types.js'
++import { IconIncognitoOutline20 } from '../base/icons.js'
+ import { ChatInput } from '../chatInput/ChatInput.js'
+ import { MessageList } from '../messages/MessageList.js'
+ import { MobileHeader } from './MobileHeader.js'
+@@ -19,7 +21,8 @@ export const SessionView = ({
+ }) => {
+   const t = useTranslate()
+   const isMobile = useIsMobile()
+-  const title = session.title || t('untitledChat')
++  const incognito = useChatStore((state) => state.incognitoId === session.id)
++  const title = incognito ? t('incognitoTitle') : session.title || t('untitledChat')
+   return (
+     <div className={styles.view}>
+       {isMobile ? (
+@@ -27,6 +30,11 @@ export const SessionView = ({
+       ) : (
+         <div className={styles.header}>
+           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
++            {incognito ? (
++              <span className={styles.incognitoIcon}>
++                <IconIncognitoOutline20 />
++              </span>
++            ) : null}
+             {title}
+           </div>
+         </div>
+diff --git a/src/components/session/Welcome.module.css b/src/components/session/Welcome.module.css
+index c7f5d3d..cc37e62 100644
+--- a/src/components/session/Welcome.module.css
++++ b/src/components/session/Welcome.module.css
+@@ -4,6 +4,61 @@
+   display: flex;
+ }
+ 
++/* 无痕模式（dsh-plugin-chat-mode 新增） */
++.incognitoToggle {
++  position: absolute;
++  top: 12px;
++  right: 16px;
++  z-index: 1;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 36px;
++  height: 36px;
++  padding: 0;
++  border: none;
++  border-radius: 50%;
++  background: transparent;
++  color: var(--dsw-alias-label-secondary);
++  cursor: pointer;
++}
++
++@media (hover: hover) {
++  .incognitoToggle:hover {
++    background: var(--dsw-alias-interactive-bg-hover);
++    color: var(--dsw-alias-label-primary);
++  }
++}
++
++.incognitoToggle[data-active] {
++  background: var(--dsw-alias-label-primary);
++  color: var(--dsw-alias-bg-base);
++}
++
++.incognitoToggle:focus-visible {
++  outline: 2px solid var(--dsw-alias-brand-primary);
++  outline-offset: 2px;
++}
++
++.incognitoIntro {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  margin-bottom: 21px;
++}
++
++.incognitoIntro .greeting {
++  margin-bottom: 8px;
++}
++
++.incognitoDescription {
++  max-width: 420px;
++  font-size: 14px;
++  line-height: 22px;
++  text-align: center;
++  color: var(--dsw-alias-label-secondary);
++}
++
+ .welcome {
+   display: flex;
+   flex-direction: column;
+@@ -55,6 +110,22 @@
+     margin: auto 0;
+   }
+ 
++  .incognitoIntro {
++    flex-shrink: 0;
++    margin: auto 0;
++  }
++
++  .incognitoIntro .greeting {
++    margin: 0 0 8px;
++  }
++
++  .incognitoToggle {
++    top: 6px;
++    right: 8px;
++    width: 44px;
++    height: 44px;
++  }
++
+   .caveat {
+     flex-shrink: 0;
+     width: 100%;
+diff --git a/src/components/session/Welcome.module.css.d.ts b/src/components/session/Welcome.module.css.d.ts
+index 7ce912f..acfd78f 100644
+--- a/src/components/session/Welcome.module.css.d.ts
++++ b/src/components/session/Welcome.module.css.d.ts
+@@ -1,4 +1,7 @@
+ declare const styles: {
++  readonly "incognitoToggle": string;
++  readonly "incognitoIntro": string;
++  readonly "incognitoDescription": string;
+   readonly "container": string;
+   readonly "welcome": string;
+   readonly "greeting": string;
+diff --git a/src/components/session/Welcome.tsx b/src/components/session/Welcome.tsx
+index 95f2729..ac98469 100644
+--- a/src/components/session/Welcome.tsx
++++ b/src/components/session/Welcome.tsx
+@@ -1,18 +1,42 @@
+ import { useIsMobile } from '../../app/viewport.js'
+ import { useTranslate } from '../../i18n/index.js'
++import { setIncognito, useChatStore } from '../../services/chat/store.js'
+ import { ChatInput } from '../chatInput/ChatInput.js'
++import { IconIncognitoOutline20 } from '../base/icons.js'
++import { Tooltip } from '../base/Tooltip.js'
+ import { MobileHeader } from './MobileHeader.js'
+ import styles from './Welcome.module.css'
+ 
+-/** 新对话：问候语 + 输入框。桌面端居中；移动端输入框吸底 */
++/** 新对话：问候语 + 输入框。桌面端居中；移动端输入框吸底。右上角可切换无痕模式 */
+ export const Welcome = () => {
+   const t = useTranslate()
+   const isMobile = useIsMobile()
++  const incognito = useChatStore((state) => state.incognito)
++  const label = incognito ? t('incognitoTurnOff') : t('incognitoTurnOn')
+   return (
+     <div className={styles.container}>
+       {isMobile ? <MobileHeader /> : null}
++      <Tooltip content={label} placement="bottom">
++        <button
++          type="button"
++          className={styles.incognitoToggle}
++          aria-label={label}
++          aria-pressed={incognito}
++          data-active={incognito || undefined}
++          onClick={() => setIncognito(!incognito)}
++        >
++          <IconIncognitoOutline20 />
++        </button>
++      </Tooltip>
+       <div className={styles.welcome}>
+-        <div className={styles.greeting}>{t('welcomeMessageChat250808')}</div>
++        {incognito ? (
++          <div className={styles.incognitoIntro}>
++            <div className={styles.greeting}>{t('incognitoTitle')}</div>
++            <div className={styles.incognitoDescription}>{t('incognitoDescription')}</div>
++          </div>
++        ) : (
++          <div className={styles.greeting}>{t('welcomeMessageChat250808')}</div>
++        )}
+         <ChatInput sessionId={null} />
+         {isMobile ? <div className={styles.caveat}>{t('contentCaveat')}</div> : null}
+       </div>
+diff --git a/src/components/sider/CollapsedSider.tsx b/src/components/sider/CollapsedSider.tsx
+index e4bc1b5..7098f67 100644
+--- a/src/components/sider/CollapsedSider.tsx
++++ b/src/components/sider/CollapsedSider.tsx
+@@ -3,6 +3,7 @@ import { useTranslate } from '../../i18n/index.js'
+ import { setSiderCollapsed } from '../../services/settings.js'
+ import { newChat } from '../../services/chat/store.js'
+ import { IconButton } from '../base/IconButton.js'
++import { CollapsedModeButton } from './ModeSwitch.js'
+ import styles from './Sider.module.css'
+ 
+ /** 收起后左上角的按钮组 */
+@@ -25,6 +26,7 @@ export const CollapsedSider = () => {
+           tooltip={t('newChat')}
+           onClick={newChat}
+         />
++        <CollapsedModeButton />
+       </div>
+     </div>
+   )
+diff --git b/src/components/sider/ModeSwitch.tsx b/src/components/sider/ModeSwitch.tsx
+new file mode 100644
+index 0000000..48e9540
+--- /dev/null
++++ b/src/components/sider/ModeSwitch.tsx
+@@ -0,0 +1,81 @@
++import { useTranslate } from '../../i18n/index.js'
++import { embeddedInHarness, switchToCodeMode } from '../../services/hostMode.js'
++import { IconButton } from '../base/IconButton.js'
++import { Tooltip } from '../base/Tooltip.js'
++import styles from './Sider.module.css'
++
++/** 对话气泡图标（聊天模式） */
++export const IconChatModeOutline16 = () => (
++  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
++    <path
++      d="M8 1.75C4.55 1.75 1.75 4.2 1.75 7.25c0 1.5.68 2.86 1.78 3.85l-.5 2.4a.5.5 0 0 0 .7.55l2.66-1.23c.5.11 1.04.18 1.61.18 3.45 0 6.25-2.46 6.25-5.75S11.45 1.75 8 1.75Z"
++      stroke="currentColor"
++      strokeWidth={1.3}
++      strokeLinejoin="round"
++    />
++  </svg>
++)
++
++/** 代码括号图标（代码模式） */
++export const IconCodeModeOutline16 = () => (
++  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
++    <path
++      d="M5.25 4.25 1.75 8l3.5 3.75M10.75 4.25 14.25 8l-3.5 3.75M9.1 2.75 6.9 13.25"
++      stroke="currentColor"
++      strokeWidth={1.3}
++      strokeLinecap="round"
++      strokeLinejoin="round"
++    />
++  </svg>
++)
++
++/** 展开侧边栏顶部的聊天 / 代码模式切换；仅在 DeepSeek Harness 内嵌时显示 */
++export const ModeSwitch = () => {
++  const t = useTranslate()
++  if (!embeddedInHarness) {
++    return null
++  }
++  return (
++    <div className={styles.modeSwitch} role="group" aria-label={t('modeSwitchLabel')}>
++      <Tooltip content={t('chatMode')} placement="bottom">
++        <button
++          type="button"
++          className={styles.modeOption}
++          aria-label={t('chatMode')}
++          aria-pressed
++          data-active
++        >
++          <IconChatModeOutline16 />
++        </button>
++      </Tooltip>
++      <Tooltip content={t('codeMode')} placement="bottom">
++        <button
++          type="button"
++          className={styles.modeOption}
++          aria-label={t('codeMode')}
++          aria-pressed={false}
++          onClick={switchToCodeMode}
++        >
++          <IconCodeModeOutline16 />
++        </button>
++      </Tooltip>
++    </div>
++  )
++}
++
++/** 收起侧边栏时的代码模式按钮；仅在 DeepSeek Harness 内嵌时显示 */
++export const CollapsedModeButton = () => {
++  const t = useTranslate()
++  if (!embeddedInHarness) {
++    return null
++  }
++  return (
++    <IconButton
++      size="m"
++      tone="primary"
++      icon={<IconCodeModeOutline16 />}
++      tooltip={t('switchToCodeMode')}
++      onClick={switchToCodeMode}
++    />
++  )
++}
+diff --git a/src/components/sider/Sider.module.css b/src/components/sider/Sider.module.css
+index 053be7e..aa7e0e4 100644
+--- a/src/components/sider/Sider.module.css
++++ b/src/components/sider/Sider.module.css
+@@ -245,3 +245,98 @@
+     line-height: 22px;
+   }
+ }
++
++/* DeepSeek Harness 内嵌时（dsh-plugin-chat-mode）：模式切换放在「开启新对话」旁，
++   尺寸、位置与 Harness 代码模式一致；侧边栏宽度与顶部留白跟随 Harness */
++:global(html[data-dsh-embedded]) .sider {
++  width: var(--dsh-sider-width, 261px);
++  padding-top: calc(6px + var(--dsh-top-inset, 0px));
++}
++
++:global(html[data-dsh-translucent]) .sider {
++  border-right-color: transparent;
++  background-color: var(--dsh-sider-bg-color, transparent);
++  background-image: var(--dsh-sider-bg-image, none);
++}
++
++/* 「开启新对话」与 Harness「新会话」按钮同形：38px 高、12px 圆角 */
++.newChatRow .newChat {
++  height: 38px;
++  border: 0.5px solid var(--dsw-alias-border-l2);
++  border-radius: 12px;
++  box-shadow: none;
++}
++
++:global(html[data-dsh-translucent]) .newChatRow .newChat,
++:global(html[data-dsh-translucent]) .modeSwitch {
++  background: var(--dsh-glass-fill, var(--dsw-alias-button-elevated-fill));
++}
++
++@media (hover: hover) {
++  :global(html[data-dsh-translucent]) .newChatRow .newChat:hover {
++    background: var(--dsh-glass-hover, var(--dsw-alias-interactive-bg-hover));
++  }
++}
++
++:global(html[data-dsh-embedded]) .collapsed {
++  margin-top: calc(12px + var(--dsh-top-inset, 0px));
++}
++
++.newChatRow {
++  display: flex;
++  flex-shrink: 0;
++  align-items: center;
++  gap: 6px;
++}
++
++.newChatRow .newChat {
++  flex: 1 1 auto;
++  width: auto;
++  min-width: 0;
++}
++
++.modeSwitch {
++  display: inline-flex;
++  flex: none;
++  align-items: center;
++  gap: 2px;
++  height: 38px;
++  padding: 3px;
++  box-sizing: border-box;
++  border: 0.5px solid var(--dsw-alias-border-l2);
++  border-radius: 12px;
++  background: var(--dsw-alias-button-elevated-fill);
++}
++
++.modeOption {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 30px;
++  height: 30px;
++  padding: 0;
++  box-sizing: border-box;
++  border: none;
++  border-radius: 9px;
++  background: transparent;
++  color: var(--dsw-alias-label-tertiary);
++  cursor: pointer;
++}
++
++.modeOption[data-active] {
++  background: var(--dsw-alias-interactive-bg-active);
++  color: var(--dsw-alias-label-primary);
++  cursor: default;
++}
++
++@media (hover: hover) {
++  .modeOption:not([data-active]):hover {
++    background: var(--dsw-alias-interactive-bg-hover);
++    color: var(--dsw-alias-label-primary);
++  }
++}
++
++.modeOption:focus-visible {
++  outline: 2px solid var(--dsw-alias-brand-primary);
++  outline-offset: -2px;
++}
+diff --git a/src/components/sider/Sider.module.css.d.ts b/src/components/sider/Sider.module.css.d.ts
+index 9a5bde3..f2b3a52 100644
+--- a/src/components/sider/Sider.module.css.d.ts
++++ b/src/components/sider/Sider.module.css.d.ts
+@@ -17,6 +17,8 @@ declare const styles: {
+   readonly "drawer": string;
+   readonly "drawerMask": string;
+   readonly "mobile": string;
++  readonly "newChatRow": string;
++  readonly "modeSwitch": string;
++  readonly "modeOption": string;
+ };
+ export = styles;
+-
+diff --git a/src/components/sider/Sider.tsx b/src/components/sider/Sider.tsx
+index 2f3cf56..8045c9e 100644
+--- a/src/components/sider/Sider.tsx
++++ b/src/components/sider/Sider.tsx
+@@ -12,6 +12,8 @@ import { Modal } from '../base/Modal.js'
+ import { showToast } from '../base/toastState.js'
+ import { openSettings } from '../settings/settingsDialogState.js'
+ import { closeMobileSider, useMobileSider } from './mobileSiderState.js'
++import { embeddedInHarness } from '../../services/hostMode.js'
++import { ModeSwitch } from './ModeSwitch.js'
+ import { SessionItem } from './SessionItem.js'
+ import styles from './Sider.module.css'
+ 
+@@ -49,6 +51,22 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
+     }
+   }, [])
+ 
++  const newChatButton = (
++    <button
++      type="button"
++      className={styles.newChat}
++      onClick={() => {
++        newChat()
++        closeMobileSider()
++      }}
++    >
++      <span className={styles.newChatIcon}>
++        <NewChatIcon />
++      </span>
++      {t('newChat')}
++    </button>
++  )
++
+   return (
+     <div className={clsx(styles.sider, mobile && styles.mobile)}>
+       <div className={styles.top}>
+@@ -61,19 +79,14 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
+           onClick={() => (mobile ? closeMobileSider() : setSiderCollapsed(true))}
+         />
+       </div>
+-      <button
+-        type="button"
+-        className={styles.newChat}
+-        onClick={() => {
+-          newChat()
+-          closeMobileSider()
+-        }}
+-      >
+-        <span className={styles.newChatIcon}>
+-          <NewChatIcon />
+-        </span>
+-        {t('newChat')}
+-      </button>
++      {embeddedInHarness ? (
++        <div className={styles.newChatRow}>
++          {newChatButton}
++          <ModeSwitch />
++        </div>
++      ) : (
++        newChatButton
++      )}
+       <div className={styles.listWrap}>
+         <div className={styles.list}>
+           {groups.map((group) => (
+diff --git a/src/i18n/en.ts b/src/i18n/en.ts
+index 2d49027..3ec0332 100644
+--- a/src/i18n/en.ts
++++ b/src/i18n/en.ts
+@@ -15,6 +15,14 @@ export const en = {
+   sessionDeleteFailed: 'Unable to delete this chat. Please try again.',
+   settings: 'Settings',
+   appName: 'API usage demo',
++  incognitoTitle: 'Incognito chat',
++  incognitoDescription: "Incognito chats aren't saved to your history and are deleted when you leave them or reload the page.",
++  incognitoTurnOn: 'Turn on incognito mode',
++  incognitoTurnOff: 'Turn off incognito mode',
++  modeSwitchLabel: 'Mode',
++  chatMode: 'Chat',
++  codeMode: 'Code',
++  switchToCodeMode: 'Switch to Code mode',
+   deleteSessionModalContentTitle: 'Delete chat?',
+   deleteSessionWithFilesDescription:
+     'This chat and its uploaded files will be permanently deleted and cannot be recovered. Delete this chat?',
+diff --git a/src/i18n/zh.ts b/src/i18n/zh.ts
+index d99f058..ef8fd23 100644
+--- a/src/i18n/zh.ts
++++ b/src/i18n/zh.ts
+@@ -12,6 +12,14 @@ export const zh = {
+   sessionDeleteFailed: '删除对话失败，请重试',
+   settings: '设置',
+   appName: 'API 使用 demo',
++  incognitoTitle: '无痕对话',
++  incognitoDescription: '无痕对话不会保存到历史记录，离开或刷新页面后即被删除。',
++  incognitoTurnOn: '开启无痕模式',
++  incognitoTurnOff: '关闭无痕模式',
++  modeSwitchLabel: '模式',
++  chatMode: '聊天',
++  codeMode: '代码',
++  switchToCodeMode: '切换到代码模式',
+   deleteSessionModalContentTitle: '永久删除对话',
+   deleteSessionWithFilesDescription: '删除后，该对话及其中上传的文件将不可恢复。确认删除吗？',
+   cancel: '取消',
+diff --git a/src/services/chat/store.ts b/src/services/chat/store.ts
+index 4e37a75..f149622 100644
+--- a/src/services/chat/store.ts
++++ b/src/services/chat/store.ts
+@@ -80,6 +80,10 @@ type ChatState = {
+   activeId: string | null
+   /** 正在生成回复的会话 */
+   streaming: Record<string, AbortController>
++  /** 无痕模式：新对话不保存到本地、不进入会话列表（dsh-plugin-chat-mode 新增） */
++  incognito: boolean
++  /** 当前的无痕会话；离开即丢弃，同一时间最多一个 */
++  incognitoId: string | null
+ }
+ 
+ export const useChatStore = create<ChatState>(() => ({
+@@ -92,6 +96,8 @@ export const useChatStore = create<ChatState>(() => ({
+   sessionSaveErrors: {},
+   activeId: null,
+   streaming: {},
++  incognito: false,
++  incognitoId: null,
+ }))
+ 
+ const { getState: get, setState: set } = useChatStore
+@@ -187,6 +193,10 @@ const updateReply = (sessionId: string, reply: AssistantMessage) =>
+   }))
+ 
+ const persist = (sessionId: string) => {
++  // 无痕会话只在内存中，从不落盘
++  if (sessionId === get().incognitoId) {
++    return
++  }
+   const session = getSession(sessionId)
+   if (session) {
+     unsavedSessions.add(sessionId)
+@@ -405,6 +415,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
+     for (const controller of Object.values(get().streaming)) {
+       controller.abort()
+     }
++    discardIncognito()
+     // 已开始的单条删除先同步到内存，避免本次替换失败后列表残留已被删除的记录。
+     await Promise.all(deletionTasks)
+     historyEpoch += 1
+@@ -432,6 +443,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
+       sessionLoadErrors: {},
+       sessionSaveErrors: {},
+       activeId: null,
++      incognitoId: null,
+     })
+     return summaries.length
+   } finally {
+@@ -447,8 +459,39 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
+   }
+ }
+ 
++/** 丢弃无痕会话：停止生成，清除内存中的消息、附件原件和草稿 */
++const discardIncognito = () => {
++  const id = get().incognitoId
++  if (id === null) {
++    return
++  }
++  getStreamController(id)?.abort()
++  sessionAccess.delete(id)
++  pendingFiles.delete(id)
++  clearDraft(id)
++  set((state) => ({
++    incognitoId: null,
++    sessionCache: Object.fromEntries(
++      Object.entries(state.sessionCache).filter(([key]) => key !== id)
++    ),
++    activeId: state.activeId === id ? null : state.activeId,
++  }))
++}
++
++/** 新对话的无痕开关；关闭时一并丢弃当前无痕会话 */
++export const setIncognito = (incognito: boolean) => {
++  if (get().importingHistory) {
++    return
++  }
++  if (!incognito) {
++    discardIncognito()
++  }
++  set({ incognito })
++}
++
+ export const newChat = () => {
+   if (!get().importingHistory) {
++    discardIncognito()
+     set({ activeId: null })
+     trimSessionCache()
+   }
+@@ -456,6 +499,7 @@ export const newChat = () => {
+ 
+ export const selectSession = (id: string) => {
+   if (!get().importingHistory && get().sessions.some((session) => session.id === id)) {
++    discardIncognito()
+     touchSession(id)
+     set({ activeId: id })
+     void ensureSessionLoaded(id)
+@@ -580,11 +624,20 @@ export const sendMessage = (targetSessionId: string | null) => {
+     }
+     sessionId = session.id
+     touchSession(session.id)
+-    set((state) => ({
+-      sessions: [toSessionSummary(session), ...state.sessions],
+-      sessionCache: { ...state.sessionCache, [session.id]: session },
+-      activeId: session.id,
+-    }))
++    if (get().incognito) {
++      // 无痕会话不进入列表，也不落盘
++      set((state) => ({
++        sessionCache: { ...state.sessionCache, [session.id]: session },
++        activeId: session.id,
++        incognitoId: session.id,
++      }))
++    } else {
++      set((state) => ({
++        sessions: [toSessionSummary(session), ...state.sessions],
++        sessionCache: { ...state.sessionCache, [session.id]: session },
++        activeId: session.id,
++      }))
++    }
+   }
+   const current = getSession(sessionId)
+   if (!current) {
+@@ -799,7 +852,9 @@ const ensureServerId = async (apiKey: string, file: FileAttachment): Promise<str
+   if (task?.status === 'done') {
+     return task.serverId
+   }
+-  const blob = await db.loadFile(file.id)
++  // 无痕会话的附件原件只在内存中
++  const inMemory = [...pendingFiles.values()].flat().find((stored) => stored.id === file.id)
++  const blob = inMemory?.blob ?? (await db.loadFile(file.id))
+   if (!blob) {
+     return null
+   }
+@@ -986,7 +1041,7 @@ const waitForRetry = (attempt: number, signal: AbortSignal) =>
+  */
+ const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
+   const controller = new AbortController()
+-  if (!getSession(sessionId)?.title) {
++  if (!getSession(sessionId)?.title && sessionId !== get().incognitoId) {
+     titleRequests.add(controller)
+   }
+   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
+diff --git b/src/services/hostMode.ts b/src/services/hostMode.ts
+new file mode 100644
+index 0000000..90ec5c6
+--- /dev/null
++++ b/src/services/hostMode.ts
+@@ -0,0 +1,102 @@
++/**
++ * DeepSeek Harness chat-mode bridge (added by dsh-plugin-chat-mode).
++ *
++ * When this app runs inside the Harness chat-mode frame, the sidebar shows a
++ * Chat / Code switch. Choosing Code asks the parent Harness page to leave chat
++ * mode. The parent also sends its layout (sidebar width, title-bar inset) so
++ * both modes line up. Standalone (not framed), nothing changes.
++ */
++
++import { create } from 'zustand'
++
++/** Message source tag shared with the plugin's browser half. */
++export const HOST_MESSAGE_SOURCE = 'dsh-chat-mode'
++
++/** True when the parent page is a same-origin Harness page that embeds this app. */
++export const embeddedInHarness: boolean = (() => {
++  try {
++    return window.parent !== window && window.parent.location.origin === window.location.origin
++  } catch {
++    // Cross-origin parent: never talk to it.
++    return false
++  }
++})()
++
++const post = (message: Record<string, unknown>) =>
++  window.parent.postMessage({ source: HOST_MESSAGE_SOURCE, ...message }, window.location.origin)
++
++/** Harness theme while embedded; null means use this app's own theme setting. */
++export const useHostTheme = create<{ theme: 'light' | 'dark' | null }>(() => ({ theme: null }))
++
++type HostLayout = {
++  sidebarWidth?: unknown
++  topInset?: unknown
++  translucent?: unknown
++  theme?: unknown
++  sidebarBackgroundColor?: unknown
++  sidebarBackgroundImage?: unknown
++  glassFill?: unknown
++  glassHover?: unknown
++}
++
++/** Host-provided paint values; absent ones fall back to this app's own styles. */
++const HOST_PAINT = {
++  sidebarBackgroundColor: '--dsh-sider-bg-color',
++  sidebarBackgroundImage: '--dsh-sider-bg-image',
++  glassFill: '--dsh-glass-fill',
++  glassHover: '--dsh-glass-hover',
++} as const
++
++/** Layout facts the Harness page sends: CSS variables and flags on <html>, plus its theme. */
++const applyHostLayout = (data: HostLayout) => {
++  const html = document.documentElement
++  if (typeof data.sidebarWidth === 'number' && data.sidebarWidth > 0) {
++    html.style.setProperty('--dsh-sider-width', `${data.sidebarWidth}px`)
++  } else {
++    html.style.removeProperty('--dsh-sider-width')
++  }
++  html.style.setProperty(
++    '--dsh-top-inset',
++    `${typeof data.topInset === 'number' ? data.topInset : 0}px`
++  )
++  // macOS desktop: the sidebar shows the window's translucent material, like the Harness sidebar.
++  html.toggleAttribute('data-dsh-translucent', data.translucent === true)
++  for (const [key, property] of Object.entries(HOST_PAINT)) {
++    const value = data[key as keyof typeof HOST_PAINT]
++    if (typeof value === 'string' && value) {
++      html.style.setProperty(property, value)
++    } else {
++      html.style.removeProperty(property)
++    }
++  }
++  const theme = data.theme === 'dark' || data.theme === 'light' ? data.theme : null
++  if (useHostTheme.getState().theme !== theme) {
++    useHostTheme.setState({ theme })
++  }
++}
++
++if (embeddedInHarness) {
++  // Lets styles adapt: the switch sits beside New chat, and the layout follows the host.
++  document.documentElement.dataset.dshEmbedded = ''
++  window.addEventListener('message', (event) => {
++    if (event.origin !== window.location.origin || event.source !== window.parent) {
++      return
++    }
++    const data: unknown = event.data
++    if (typeof data !== 'object' || data === null) {
++      return
++    }
++    const message = data as { source?: unknown; type?: unknown }
++    if (message.source === HOST_MESSAGE_SOURCE && message.type === 'host-layout') {
++      applyHostLayout(message as HostLayout)
++    }
++  })
++  post({ type: 'ready' })
++}
++
++/** Ask the embedding Harness page to switch back to code mode. */
++export const switchToCodeMode = (): void => {
++  if (embeddedInHarness) {
++    post({ type: 'set-mode', mode: 'code' })
++  }
++}

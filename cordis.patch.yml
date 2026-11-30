@@ -1,0 +1,6 @@
+# Chat / Code mode switch. The Host row serves the bundled chat-demo build
+# under /chat-mode/; the browser half (exports["./client"]) adds the sidebar
+# switch and the full-frame chat page.
+- insert:
+    - id: chat-mode
+      name: dsh-plugin-chat-mode
