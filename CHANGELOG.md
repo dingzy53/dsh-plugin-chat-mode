@@ -7,6 +7,7 @@
 - The sidebar collapse state is shared between both modes.
 - macOS: with the sidebar collapsed, both modes show the same controls beside the traffic lights; Code mode gains a Chat button there.
 - macOS: the chat session title and the incognito toggle sit in the title-bar row, like their Harness counterparts.
+- Chat messages use the same column width as Harness conversations, and the chat list's date headers no longer paint an opaque stripe on the translucent sidebar.
 - Fix: the chat page's collapsed-sidebar controls were not clickable on macOS (they sat under the window-drag strip).
 
 ## 0.0.1

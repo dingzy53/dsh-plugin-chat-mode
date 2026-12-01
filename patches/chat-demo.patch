@@ -194,6 +194,19 @@ index c4594f8..de8e10f 100644
 +  margin-top: 0;
 +  padding: 8px 12px 15px;
 +}
+diff --git a/src/components/messages/MessageList.module.css b/src/components/messages/MessageList.module.css
+index 31f7b73..468059b 100644
+--- a/src/components/messages/MessageList.module.css
++++ b/src/components/messages/MessageList.module.css
+@@ -35,3 +35,8 @@
+   margin: 0 auto;
+   padding-bottom: 24px;
+ }
++
++/* DeepSeek Harness 内嵌（dsh-plugin-chat-mode）：消息列与 Harness 对话列同宽（输入卡宽度减去两侧 16px） */
++:global(html[data-dsh-embedded]) .column {
++  width: calc(var(--dsh-composer-width, calc(var(--message-list-max-width) - 32px)) - 32px);
++}
 diff --git a/src/components/session/SessionView.module.css b/src/components/session/SessionView.module.css
 index dcdb5d8..a85328f 100644
 --- a/src/components/session/SessionView.module.css
@@ -649,10 +662,10 @@ index 0000000..48e9540
 +  )
 +}
 diff --git a/src/components/sider/Sider.module.css b/src/components/sider/Sider.module.css
-index 053be7e..3b4fde4 100644
+index 053be7e..05b37be 100644
 --- a/src/components/sider/Sider.module.css
 +++ b/src/components/sider/Sider.module.css
-@@ -245,3 +245,131 @@
+@@ -245,3 +245,136 @@
      line-height: 22px;
    }
  }
@@ -668,6 +681,11 @@ index 053be7e..3b4fde4 100644
 +  border-right-color: transparent;
 +  background-color: var(--dsh-sider-bg-color, transparent);
 +  background-image: var(--dsh-sider-bg-image, none);
++}
++
++/* 半透明侧边栏上，分组标题不铺不透明底色（与 Harness 侧边栏分组标题一致） */
++:global(html[data-dsh-translucent]) .sectionHeader {
++  background-color: transparent;
 +}
 +
 +/* 「开启新对话」与 Harness「新会话」按钮同形：38px 高、12px 圆角 */

@@ -35,3 +35,8 @@
   margin: 0 auto;
   padding-bottom: 24px;
 }
+
+/* DeepSeek Harness 内嵌（dsh-plugin-chat-mode）：消息列与 Harness 对话列同宽（输入卡宽度减去两侧 16px） */
+:global(html[data-dsh-embedded]) .column {
+  width: calc(var(--dsh-composer-width, calc(var(--message-list-max-width) - 32px)) - 32px);
+}

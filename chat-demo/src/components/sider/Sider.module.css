@@ -259,6 +259,11 @@
   background-image: var(--dsh-sider-bg-image, none);
 }
 
+/* 半透明侧边栏上，分组标题不铺不透明底色（与 Harness 侧边栏分组标题一致） */
+:global(html[data-dsh-translucent]) .sectionHeader {
+  background-color: transparent;
+}
+
 /* 「开启新对话」与 Harness「新会话」按钮同形：38px 高、12px 圆角 */
 .newChatRow .newChat {
   height: 38px;
