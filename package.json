@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-chat-mode",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Chat / Code mode switch for DeepSeek Harness: Chat mode shows the official DeepSeek chat-demo UI, Code mode is the original Harness.",
   "keywords": [
     "deepseek",

@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.0 to build the plugin and attach the installable
+# Push a tag like v0.0.1 to build the plugin and attach the installable
 # tarball to a GitHub release. Users install it without any build step:
 #   dsh plugin --profile <profile> add <tarball URL>
 

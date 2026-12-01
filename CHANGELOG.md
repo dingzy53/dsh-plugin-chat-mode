@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0
+## 0.0.1
 
 First release, for DeepSeek Harness 0.2.2-rc.5 and later 0.2.x.
 

@@ -23,7 +23,7 @@ Each [release](https://github.com/dingzy53/dsh-plugin-chat-mode/releases) has a 
 - **CLI / Web:** install into the profile you run. `dsh web` runs the `web` profile.
 
 ```bash
-dsh plugin --profile web add https://github.com/dingzy53/dsh-plugin-chat-mode/releases/download/v0.1.0/dsh-plugin-chat-mode-0.1.0.tgz
+dsh plugin --profile web add https://github.com/dingzy53/dsh-plugin-chat-mode/releases/download/v0.0.1/dsh-plugin-chat-mode-0.0.1.tgz
 ```
 
 ### From source
@@ -98,7 +98,7 @@ Every change to `chat-demo/` must come with a regenerated `patches/chat-demo.pat
 ### Release
 
 1. Bump `version` in `package.json` and add a `CHANGELOG.md` entry.
-2. Commit, then push a tag that matches the version, e.g. `v0.1.1`.
+2. Commit, then push a tag that matches the version, e.g. `v0.0.2`.
 3. The Release workflow builds and tests the plugin, then attaches the tarball to a GitHub release.
 
 ## Known limitations
