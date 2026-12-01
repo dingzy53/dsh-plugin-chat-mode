@@ -6,7 +6,9 @@
  *   Harness page to leave chat mode;
  * - the Harness page sends its layout, theme and hero, and draws the sidebar
  *   header (its brand and sidebar toggle) over this page, so both modes match;
- * - the Harness page can send commands (toggle the sidebar, start a new chat).
+ * - the sidebar collapse state is shared: this app follows the Harness sidebar
+ *   and asks the Harness page to apply its own sidebar buttons;
+ * - the Harness page can ask for a new chat (the brand button in its header copy).
  *
  * Standalone (not framed), nothing changes.
  */
@@ -53,9 +55,6 @@ export const useHostChrome = create<HostChrome>(() => ({
   hero: null,
   sidebarCollapsed: null,
 }))
-
-/** The Harness theme store, for theme.ts. */
-export const useHostTheme = useHostChrome
 
 type HostLayout = {
   sidebarWidth?: unknown
@@ -154,7 +153,7 @@ const applyHostLayout = (data: HostLayout) => {
 }
 
 /** Commands the Harness page sends to this app. */
-export type HostCommand = 'toggle-sider' | 'new-chat'
+export type HostCommand = 'new-chat'
 
 const commandListeners = new Set<(command: HostCommand) => void>()
 
@@ -196,10 +195,7 @@ if (embeddedInHarness) {
     }
     if (message.type === 'host-layout') {
       applyHostLayout(message as HostLayout)
-    } else if (
-      message.type === 'command' &&
-      (message.command === 'toggle-sider' || message.command === 'new-chat')
-    ) {
+    } else if (message.type === 'command' && message.command === 'new-chat') {
       for (const listener of [...commandListeners]) {
         listener(message.command)
       }

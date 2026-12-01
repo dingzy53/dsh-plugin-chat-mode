@@ -3,9 +3,12 @@
  *
  * - Code mode (default) is the untouched Harness UI. A Chat / Code switch is
  *   added beside New session in the sidebar (`sidebar.session.action`).
- * - Chat mode covers the whole frame (`shell.overlay`) with the official
- *   DeepSeek chat-demo UI served by the Host half under `/chat-mode/`. Its own
- *   sidebar carries the switch back to code mode, which posts a message here.
+ * - Chat mode covers the window (`shell.overlay`, rendered into a body portal)
+ *   with the DeepSeek chat-demo UI served by the Host half under `/chat-mode/`.
+ *   Its own sidebar carries the switch back to Code mode.
+ * - The two pages talk over same-origin `postMessage` (see AGENTS.md). This
+ *   side sends the Harness layout, theme and home headline, and draws a copy of
+ *   the Harness sidebar header over the chat page (host-layout.ts).
  *
  * The chat frame stays mounted after its first opening, so switching back and
  * forth keeps an in-flight chat reply and the chat-demo state.
@@ -154,7 +157,7 @@ export function apply(ctx: Context): void {
     const post = (message: Record<string, unknown>): void => {
       for (const frame of frames()) frame.contentWindow?.postMessage({ source: HOST_MESSAGE_SOURCE, ...message }, window.location.origin)
     }
-    const command = (name: 'toggle-sider' | 'new-chat') => (): void => { post({ type: 'command', command: name }) }
+    const newChat = (): void => { post({ type: 'command', command: 'new-chat' }) }
     // Mirror the Harness sidebar header over the chat page while its sidebar shows.
     const drawHeader = (): boolean => {
       const container = document.querySelector<HTMLElement>('.dsh-chat-mode-header')
@@ -162,7 +165,7 @@ export function apply(ctx: Context): void {
       container.parentElement?.toggleAttribute('data-sider-shown', siderShown)
       // The mirrored toggle collapses the Harness sidebar itself; the chat sidebar follows.
       const drawn = mode.getSnapshot().mode === 'chat' && siderShown
-        && chrome.mirrorHeader(container, () => { ctx.layout.toggleSidebar() }, command('new-chat'))
+        && chrome.mirrorHeader(container, () => { ctx.layout.toggleSidebar() }, newChat)
       if (!drawn) container.replaceChildren()
       return drawn
     }

@@ -67,18 +67,8 @@ export const App = () => {
   useEffect(() => onUploadNotice(showToast), [])
   useEffect(bindChatPersistence, [])
 
-  // DeepSeek Harness 内嵌：Harness 绘制的侧边栏标题区发来的命令（dsh-plugin-chat-mode）
-  useEffect(
-    () =>
-      onHostCommand((command) => {
-        if (command === 'new-chat') {
-          newChat()
-        } else {
-          setSiderCollapsed(!useSettings.getState().siderCollapsed)
-        }
-      }),
-    []
-  )
+  // DeepSeek Harness 内嵌：Harness 绘制的侧边栏标题区中的品牌按钮开启新对话（dsh-plugin-chat-mode）
+  useEffect(() => onHostCommand(newChat), [])
   useEffect(() => reportSiderShown(!isMobile && !siderCollapsed), [isMobile, siderCollapsed])
   // 侧边栏收起状态与 Harness 共用：跟随 Harness，本页按钮的改动交给 Harness 执行
   const hostSidebarCollapsed = useHostChrome((state) => state.sidebarCollapsed)

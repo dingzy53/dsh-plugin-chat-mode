@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { useHostTheme } from '../services/hostMode.js'
+import { useHostChrome } from '../services/hostMode.js'
 import { useSettings, type ThemePreference } from '../services/settings.js'
 
 export type Theme = 'light' | 'dark'
@@ -24,7 +24,7 @@ const resolveTheme = (
 export const useTheme = (): Theme => {
   const preference = useSettings((state) => state.themePreference)
   const osTheme = useSyncExternalStore(subscribeOsTheme, getOsTheme)
-  const hostTheme = useHostTheme((state) => state.theme)
+  const hostTheme = useHostChrome((state) => state.theme)
   return resolveTheme(preference, osTheme, hostTheme)
 }
 
@@ -62,7 +62,7 @@ const syncTheme = () => {
   const theme = resolveTheme(
     useSettings.getState().themePreference,
     getOsTheme(),
-    useHostTheme.getState().theme
+    useHostChrome.getState().theme
   )
   if (theme !== appliedTheme) {
     appliedTheme = theme
@@ -78,5 +78,5 @@ export const setupTheme = () => {
   }
   query.addEventListener('change', syncTheme)
   useSettings.subscribe(syncTheme)
-  useHostTheme.subscribe(syncTheme)
+  useHostChrome.subscribe(syncTheme)
 }

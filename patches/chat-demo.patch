@@ -23,7 +23,7 @@ index c83c09d..dacd254 100644
    position: relative;
    flex: 1;
 diff --git a/src/app/App.tsx b/src/app/App.tsx
-index d204c0f..f97f0c1 100644
+index d204c0f..3df7947 100644
 --- a/src/app/App.tsx
 +++ b/src/app/App.tsx
 @@ -1,10 +1,17 @@
@@ -45,22 +45,12 @@ index d204c0f..f97f0c1 100644
    retrySaveSessions,
    selectSession,
    useChatStore,
-@@ -60,6 +67,38 @@ export const App = () => {
+@@ -60,6 +67,28 @@ export const App = () => {
    useEffect(() => onUploadNotice(showToast), [])
    useEffect(bindChatPersistence, [])
  
-+  // DeepSeek Harness 内嵌：Harness 绘制的侧边栏标题区发来的命令（dsh-plugin-chat-mode）
-+  useEffect(
-+    () =>
-+      onHostCommand((command) => {
-+        if (command === 'new-chat') {
-+          newChat()
-+        } else {
-+          setSiderCollapsed(!useSettings.getState().siderCollapsed)
-+        }
-+      }),
-+    []
-+  )
++  // DeepSeek Harness 内嵌：Harness 绘制的侧边栏标题区中的品牌按钮开启新对话（dsh-plugin-chat-mode）
++  useEffect(() => onHostCommand(newChat), [])
 +  useEffect(() => reportSiderShown(!isMobile && !siderCollapsed), [isMobile, siderCollapsed])
 +  // 侧边栏收起状态与 Harness 共用：跟随 Harness，本页按钮的改动交给 Harness 执行
 +  const hostSidebarCollapsed = useHostChrome((state) => state.sidebarCollapsed)
@@ -99,12 +89,12 @@ index 01d47a4..ac13777 100644
 +  background-color: transparent !important;
 +}
 diff --git a/src/app/theme.ts b/src/app/theme.ts
-index f0e312b..b1b5305 100644
+index f0e312b..ed499c3 100644
 --- a/src/app/theme.ts
 +++ b/src/app/theme.ts
 @@ -1,4 +1,5 @@
  import { useSyncExternalStore } from 'react'
-+import { useHostTheme } from '../services/hostMode.js'
++import { useHostChrome } from '../services/hostMode.js'
  import { useSettings, type ThemePreference } from '../services/settings.js'
  
  export type Theme = 'light' | 'dark'
@@ -126,7 +116,7 @@ index f0e312b..b1b5305 100644
    const preference = useSettings((state) => state.themePreference)
    const osTheme = useSyncExternalStore(subscribeOsTheme, getOsTheme)
 -  return resolveTheme(preference, osTheme)
-+  const hostTheme = useHostTheme((state) => state.theme)
++  const hostTheme = useHostChrome((state) => state.theme)
 +  return resolveTheme(preference, osTheme, hostTheme)
  }
  
@@ -139,7 +129,7 @@ index f0e312b..b1b5305 100644
 +  const theme = resolveTheme(
 +    useSettings.getState().themePreference,
 +    getOsTheme(),
-+    useHostTheme.getState().theme
++    useHostChrome.getState().theme
 +  )
    if (theme !== appliedTheme) {
      appliedTheme = theme
@@ -148,7 +138,7 @@ index f0e312b..b1b5305 100644
    }
    query.addEventListener('change', syncTheme)
    useSettings.subscribe(syncTheme)
-+  useHostTheme.subscribe(syncTheme)
++  useHostChrome.subscribe(syncTheme)
  }
 diff --git a/src/components/base/icons.tsx b/src/components/base/icons.tsx
 index f1726d4..7959d48 100644
@@ -1070,10 +1060,10 @@ index 4e37a75..f149622 100644
    set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
 diff --git b/src/services/hostMode.ts b/src/services/hostMode.ts
 new file mode 100644
-index 0000000..4ef6f09
+index 0000000..1685faa
 --- /dev/null
 +++ b/src/services/hostMode.ts
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,212 @@
 +/**
 + * DeepSeek Harness chat-mode bridge (added by dsh-plugin-chat-mode).
 + *
@@ -1082,7 +1072,9 @@ index 0000000..4ef6f09
 + *   Harness page to leave chat mode;
 + * - the Harness page sends its layout, theme and hero, and draws the sidebar
 + *   header (its brand and sidebar toggle) over this page, so both modes match;
-+ * - the Harness page can send commands (toggle the sidebar, start a new chat).
++ * - the sidebar collapse state is shared: this app follows the Harness sidebar
++ *   and asks the Harness page to apply its own sidebar buttons;
++ * - the Harness page can ask for a new chat (the brand button in its header copy).
 + *
 + * Standalone (not framed), nothing changes.
 + */
@@ -1129,9 +1121,6 @@ index 0000000..4ef6f09
 +  hero: null,
 +  sidebarCollapsed: null,
 +}))
-+
-+/** The Harness theme store, for theme.ts. */
-+export const useHostTheme = useHostChrome
 +
 +type HostLayout = {
 +  sidebarWidth?: unknown
@@ -1230,7 +1219,7 @@ index 0000000..4ef6f09
 +}
 +
 +/** Commands the Harness page sends to this app. */
-+export type HostCommand = 'toggle-sider' | 'new-chat'
++export type HostCommand = 'new-chat'
 +
 +const commandListeners = new Set<(command: HostCommand) => void>()
 +
@@ -1272,10 +1261,7 @@ index 0000000..4ef6f09
 +    }
 +    if (message.type === 'host-layout') {
 +      applyHostLayout(message as HostLayout)
-+    } else if (
-+      message.type === 'command' &&
-+      (message.command === 'toggle-sider' || message.command === 'new-chat')
-+    ) {
++    } else if (message.type === 'command' && message.command === 'new-chat') {
 +      for (const listener of [...commandListeners]) {
 +        listener(message.command)
 +      }

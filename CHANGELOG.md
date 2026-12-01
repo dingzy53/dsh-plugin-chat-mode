@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.2
 
 - Chat mode shows the Harness sidebar header (logo and sidebar toggle) with a **Chat** tag, in place of chat-demo's "API usage demo" title.
 - Chat mode's home screen shows the Harness headline (whale mark, "Into the Unknown", Preview badge), and its chat box has the Harness composer's width, height, corner radius and font size.
