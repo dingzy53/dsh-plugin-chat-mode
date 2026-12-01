@@ -34,6 +34,10 @@
   margin-left: 149px;
 }
 
+:global(html[data-dsh-leading]) .withCollapsedSider {
+  margin-left: calc(var(--dsh-leading-left) + 96px);
+}
+
 .incognitoIcon {
   display: inline-flex;
   vertical-align: -5px;
@@ -79,4 +83,16 @@
     margin: 0 auto;
     padding-bottom: env(safe-area-inset-bottom);
   }
+}
+
+/* DeepSeek Harness 内嵌：底部输入卡与 Harness 输入卡同宽 */
+:global(html[data-dsh-embedded]) .inputContainer {
+  width: var(--dsh-composer-width, calc(var(--message-list-max-width) - 64px));
+}
+
+/* macOS：会话标题与 Harness 会话标题同在标题栏一行（与红绿灯同高） */
+:global(html[data-dsh-leading]) .header {
+  height: calc(var(--dsh-leading-top) * 2 + 28px);
+  margin-top: calc(-1 * var(--dsh-top-inset, 0px));
+  padding-top: 0;
 }

@@ -330,3 +330,15 @@
     cursor: not-allowed;
   }
 }
+
+/* DeepSeek Harness 内嵌（dsh-plugin-chat-mode）：输入框与 Harness 输入卡同宽、同高、同圆角、同字号 */
+:global(html[data-dsh-embedded]) .wrapper {
+  --input-padding-top: 8px;
+  font-size: 14px;
+  border-radius: 28px;
+}
+
+:global(html[data-dsh-embedded]) .functionRow {
+  margin-top: 0;
+  padding: 8px 12px 15px;
+}

@@ -282,6 +282,39 @@
   margin-top: calc(12px + var(--dsh-top-inset, 0px));
 }
 
+/* Harness 在本页上方绘制侧边栏标题区（品牌与收起按钮）：隐藏本页标题区，
+   内容从 Harness「新会话」行的位置开始 */
+:global(html[data-dsh-host-header]) .top {
+  display: none;
+}
+
+:global(html[data-dsh-host-header]) .sider {
+  padding: var(--dsh-content-top) var(--dsh-content-right, 12px) 0 var(--dsh-content-left, 12px);
+}
+
+/* macOS：收起后按钮组与 Harness 收起侧边栏时的红绿灯旁按钮同位、同样式 */
+:global(html[data-dsh-leading]) .collapsed {
+  /* 收起按钮组位于内容区内，内容区已让出标题栏高度，这里减回去 */
+  margin: calc(var(--dsh-leading-top) - var(--dsh-top-inset, 0px)) 0 0 var(--dsh-leading-left);
+}
+
+:global(html[data-dsh-leading]) .collapsedGroup {
+  gap: 8px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:global(html[data-dsh-leading]) .collapsedGroup button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .newChatRow {
   display: flex;
   flex-shrink: 0;

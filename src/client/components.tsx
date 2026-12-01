@@ -32,6 +32,57 @@ export interface ChatFrameInjected {
   hooks: { mode: ModeHookSource }
 }
 
+/** Where the Harness collapsed-sidebar controls end, relative to the frame. */
+export interface LeadingPlace {
+  left: number
+  top: number
+  height: number
+}
+
+/** Injected share of the collapsed-sidebar chat button. */
+export interface LeadingChatButtonInjected {
+  setMode: (mode: AppMode) => void
+  hooks: {
+    mode: ModeHookSource
+    leading: { getSnapshot(): LeadingPlace | null; subscribe(listener: () => void): () => void }
+  }
+}
+
+/** Props of the collapsed-sidebar chat button (`shell.overlay` entry). */
+export interface LeadingChatButtonProps {
+  t: Translate
+  setMode: (mode: AppMode) => void
+  useMode: UseMode
+  useLeading: <T>(selector: (place: LeadingPlace | null) => T) => T
+}
+
+const selectPlace = (place: LeadingPlace | null): LeadingPlace | null => place
+
+/**
+ * Code mode with the macOS sidebar collapsed: Harness shows its sidebar
+ * toggle and New session beside the traffic lights; a Chat button follows
+ * them, as in Chat mode.
+ */
+export function LeadingChatButton({ t, setMode, useMode, useLeading }: LeadingChatButtonProps) {
+  const mode = useMode(selectMode)
+  const place = useLeading(selectPlace)
+  if (mode !== 'code' || place === null) return null
+  return (
+    <div className="dsh-chat-mode-leading" style={{ left: place.left + 8, top: place.top, height: place.height }}>
+      <Tooltip label={t('switchToChat')} delayMs={500} side="bottom">
+        <button
+          type="button"
+          className="dsh-chat-mode-leading-button"
+          aria-label={t('switchToChat')}
+          onClick={() => { setMode('chat') }}
+        >
+          <ChatIcon size={18} />
+        </button>
+      </Tooltip>
+    </div>
+  )
+}
+
 /** Props of the `sidebar.session.action` layer (HOC around the New-session row). */
 export interface ModeSwitchProps {
   wide: boolean
@@ -151,6 +202,8 @@ export function ChatFrame({ t, src, useMode }: ChatFrameProps) {
       />
       {/* macOS window drag band over the chat page's own top inset (comes after the page in document order). */}
       <div className="dsh-chat-mode-drag" data-window-drag />
+      {/* The Harness sidebar header, mirrored here by the plugin while the chat sidebar shows. */}
+      <div className="dsh-chat-mode-header" />
     </div>,
     document.body,
   )

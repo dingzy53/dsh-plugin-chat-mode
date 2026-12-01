@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Chat mode shows the Harness sidebar header (logo and sidebar toggle) with a **Chat** tag, in place of chat-demo's "API usage demo" title.
+- Chat mode's home screen shows the Harness headline (whale mark, "Into the Unknown", Preview badge), and its chat box has the Harness composer's width, height, corner radius and font size.
+- The sidebar collapse state is shared between both modes.
+- macOS: with the sidebar collapsed, both modes show the same controls beside the traffic lights; Code mode gains a Chat button there.
+- macOS: the chat session title and the incognito toggle sit in the title-bar row, like their Harness counterparts.
+- Fix: the chat page's collapsed-sidebar controls were not clickable on macOS (they sat under the window-drag strip).
+
 ## 0.0.1
 
 First release, for DeepSeek Harness 0.2.2-rc.5 and later 0.2.x.

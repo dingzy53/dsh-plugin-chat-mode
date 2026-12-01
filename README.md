@@ -5,7 +5,13 @@ A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) plugin tha
 - **Code** (default): the original Harness. A `💬 | </>` switch sits next to **New Session**. When the sidebar is collapsed to a rail, it is a single 💬 button.
 - **Chat**: the window shows the official [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) UI (v0.1.4). Its sidebar has the same switch next to **New chat** to go back to Code; when that sidebar is collapsed, it is a `</>` button.
 
-Both modes keep the same layout. The switch stays in the same place, and the sidebar has the same width, even after you resize it. On the macOS desktop app, the chat sidebar uses the same translucent material as the Harness sidebar. Chat mode also follows the Harness light/dark theme.
+Both modes look the same:
+
+- **Sidebar:** Chat mode shows the Harness sidebar header (the Harness logo and sidebar toggle) with a **Chat** tag after the logo. The sidebar has the same width, even after you resize it, and on the macOS desktop app the same translucent material.
+- **Shared collapse:** collapsing or expanding the sidebar in one mode does the same in the other.
+- **Collapsed controls:** with the sidebar collapsed on macOS, both modes show the same controls beside the traffic lights: sidebar toggle, new session or chat, and the mode button.
+- **Home screen:** Chat mode shows the Harness home headline (whale mark, "Into the Unknown" and the Preview badge) and a chat box with the same width, height and shape as the Harness one.
+- **Theme:** Chat mode follows the Harness light/dark theme.
 
 The chat page stays loaded after you first open it. Switching back and forth keeps your chats, and a reply that is still streaming keeps going.
 
@@ -53,12 +59,19 @@ The first time you open Chat mode, chat-demo asks for a DeepSeek API key, the sa
 | Serves the chat-demo build at `/chat-mode/` | Host plugin, `ctx.webServer.register` (prefix resource route) | [src/index.ts](src/index.ts) |
 | Chat / Code switch next to New Session | `sidebar.session.action` HOC slot | [src/client/components.tsx](src/client/components.tsx) |
 | Full-window chat page (iframe in a body portal) | `shell.overlay` list slot | [src/client/components.tsx](src/client/components.tsx) |
+| Chat button beside the collapsed-sidebar controls (macOS) | `shell.overlay` list slot | [src/client/components.tsx](src/client/components.tsx) |
+| Harness header copy, measurements and theme for the chat page | reads the live Harness DOM, `ctx.layout`, `ctx.locale` | [src/client/host-layout.ts](src/client/host-layout.ts) |
 | Messages between Harness and chat-demo | `postMessage`, same origin only | [src/client/index.tsx](src/client/index.tsx), [chat-demo/src/services/hostMode.ts](chat-demo/src/services/hostMode.ts) |
 
-The two pages exchange three messages:
+The two pages exchange these messages:
 
-- chat-demo → Harness `ready`: Harness replies with `host-layout`, which holds the sidebar width, the macOS title-bar inset, translucency, the theme and the sidebar paint. Harness sends `host-layout` again whenever any of these change.
+- chat-demo → Harness `ready`: Harness replies with `host-layout`, which holds the sidebar state and geometry, the composer width, the macOS title-bar inset, translucency, the sidebar paint, the theme and the home headline. Harness sends `host-layout` again whenever any of these change.
+- chat-demo → Harness `sider`: whether the chat sidebar is showing. While it is, Harness draws a copy of its own sidebar header over the chat page.
+- chat-demo → Harness `sidebar`: the chat page's own collapse/expand buttons. Harness applies them to its sidebar, which both modes share.
 - chat-demo → Harness `set-mode`: switches back to Code.
+- Harness → chat-demo `command: new-chat`: the brand button in the header copy (on the web it starts a new session in Code mode).
+
+The header copy and the home headline come from the running Harness (its DOM, its `FISH_LOGO_PATH` and its translations), so no Harness brand assets are bundled in this plugin.
 
 While Chat mode shows, the Harness UI underneath is hidden, not unmounted, so its sessions keep running. On macOS the chat page also removes itself from the window-drag area, and a transparent 28px strip at the top keeps the window draggable.
 
@@ -105,6 +118,7 @@ Every change to `chat-demo/` must come with a regenerated `patches/chat-demo.pat
 
 - The mode always starts as Code on page load; it is not remembered between reloads.
 - The switch sits in the New Session row, not the very top row: the Harness sidebar has no extension slot in its brand row.
+- The header copy in Chat mode is redrawn from the Harness sidebar, so a Harness update that changes the sidebar markup may need a plugin update.
 - Harness notifications (toasts) are hidden while Chat mode shows.
 - Tested on macOS (desktop app) and in a browser with `dsh web`. The Windows title-bar offset is untested.
 

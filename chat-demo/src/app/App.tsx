@@ -1,10 +1,17 @@
 import { useEffect } from 'react'
 import { useTranslate } from '../i18n/index.js'
-import { useSettings } from '../services/settings.js'
+import {
+  onHostCommand,
+  reportSiderShown,
+  reportSidebarCollapsed,
+  useHostChrome,
+} from '../services/hostMode.js'
+import { setSiderCollapsed, useSettings } from '../services/settings.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
 import {
   bindChatPersistence,
   initChat,
+  newChat,
   retrySaveSessions,
   selectSession,
   useChatStore,
@@ -59,6 +66,38 @@ export const App = () => {
   // 文件数、存储空间达到上限时，附件上只显示「上传失败」，原因用 toast 说明
   useEffect(() => onUploadNotice(showToast), [])
   useEffect(bindChatPersistence, [])
+
+  // DeepSeek Harness 内嵌：Harness 绘制的侧边栏标题区发来的命令（dsh-plugin-chat-mode）
+  useEffect(
+    () =>
+      onHostCommand((command) => {
+        if (command === 'new-chat') {
+          newChat()
+        } else {
+          setSiderCollapsed(!useSettings.getState().siderCollapsed)
+        }
+      }),
+    []
+  )
+  useEffect(() => reportSiderShown(!isMobile && !siderCollapsed), [isMobile, siderCollapsed])
+  // 侧边栏收起状态与 Harness 共用：跟随 Harness，本页按钮的改动交给 Harness 执行
+  const hostSidebarCollapsed = useHostChrome((state) => state.sidebarCollapsed)
+  const ownSiderCollapsed = useSettings((state) => state.siderCollapsed)
+  useEffect(() => {
+    if (
+      hostSidebarCollapsed !== null &&
+      hostSidebarCollapsed !== useSettings.getState().siderCollapsed
+    ) {
+      setSiderCollapsed(hostSidebarCollapsed)
+    }
+  }, [hostSidebarCollapsed])
+  useEffect(() => {
+    if (hostSidebarCollapsed !== null && ownSiderCollapsed !== hostSidebarCollapsed) {
+      reportSidebarCollapsed(ownSiderCollapsed)
+    }
+    // 只在本页状态变化时上报；Harness 状态变化由上一个 effect 同步
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownSiderCollapsed])
 
   // 搜索结果面板只属于当前会话
   useEffect(closeSearchPanel, [activeId])

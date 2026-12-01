@@ -125,8 +125,73 @@ html[data-platform='darwin']:not([data-fullscreen]) .dsh-chat-mode-drag {
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
+  /* Stop short of the chat page's incognito toggle at the top right. */
+  right: 48px;
   height: 28px;
+}
+
+/* Collapsed chat sidebar: its controls sit beside the traffic lights, where
+   Harness puts its own; start the band after them so they stay clickable. */
+html[data-platform='darwin']:not([data-fullscreen]) .dsh-chat-mode-root:not([data-sider-shown]) .dsh-chat-mode-drag {
+  left: 196px;
+}
+
+/* Code mode, macOS, collapsed sidebar: the Chat button after the Harness
+   controls beside the traffic lights, styled like them. */
+.dsh-chat-mode-leading {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+
+.dsh-chat-mode-leading-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+html[data-platform='darwin'] .dsh-chat-mode-leading {
+  -webkit-app-region: no-drag;
+}
+
+@media (hover: hover) {
+  .dsh-chat-mode-leading-button:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.dsh-chat-mode-leading-button:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+/* The mirrored Harness sidebar header sits where it sits in Code mode. */
+.dsh-chat-mode-header {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.dsh-chat-mode-header:empty {
+  display: none;
+}
+
+/* "Chat" after the Harness brand in the mirrored header. */
+.dsh-chat-mode-brand-tag {
+  flex: none;
+  margin-left: 2px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.02em;
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-chat-mode-frame {

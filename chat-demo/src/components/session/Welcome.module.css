@@ -137,3 +137,76 @@
     user-select: none;
   }
 }
+
+/* DeepSeek Harness 内嵌（dsh-plugin-chat-mode）：首页与 Harness 新会话首页同版式——
+   标题区在上，输入卡与 Harness 输入卡同宽，整体略高于正中 */
+:global(html[data-dsh-embedded]) .welcome {
+  max-width: calc(var(--dsh-composer-width, 776px) + 48px);
+  padding: 0 24px 24px;
+}
+
+/* 无痕开关与 Harness 标题栏右侧按钮同一行、同尺寸 */
+:global(html[data-dsh-embedded]) .incognitoToggle {
+  top: calc(var(--dsh-leading-top, 12px) - var(--dsh-top-inset, 0px));
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+:global(html[data-dsh-embedded]) .incognitoToggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hostIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 60px;
+}
+
+.hostHeadline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 10px;
+  row-gap: 12px;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.hostFish {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.hostTitleGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 7px;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.hostBadge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 1px 7px 0;
+  border: 0.5px solid var(--dsw-alias-interactive-bg-hover);
+  border-radius: 999px;
+  background: var(--dsw-alias-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
