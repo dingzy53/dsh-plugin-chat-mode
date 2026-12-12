@@ -1,5 +1,10 @@
 # dsh-plugin-chat-mode
 
+> [!IMPORTANT]
+> **This plugin is no longer maintained, and the repository is archived.** DeepSeek Harness 0.3.0 has a built-in Chat mode, first released in [0.3.0-alpha.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-alpha.1). It uses your signed-in DeepSeek account and can import your existing DeepSeek chats: see the [Import DeepSeek chats guide](https://deepseek-harness.github.io/deepseek-harness/en/guide/deepseek-chat-import). Use that instead.
+>
+> This plugin supports only Harness 0.2.x and won't be updated for 0.3. The instructions below are kept for anyone still on 0.2.x.
+
 A Chat / Code switch for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), like the one in the Claude app.
 
 - **Code** (default) is the original Harness.
